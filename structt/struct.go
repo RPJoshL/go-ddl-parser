@@ -218,16 +218,20 @@ func (c *constructor) findTableConfig(tbl *ddl.Table) *TableConfig {
 // from the generic table configuration
 func (c *constructor) getTableConfigForTable(tbl *ddl.Table) *TableConfig {
 	tblConfig := c.findTableConfig(tbl)
+
 	if tblConfig.Path == "" {
 		// No specific path provided -> use from table name
 		tblConfig.Path = c.config.GenericOutputPath + GetGoFileName(tbl.Name) + ".go"
 	}
+
 	if tblConfig.PackageName == "" {
 		tblConfig.PackageName = c.config.PackgeName
 	}
-	if tblConfig.Suffix == "<empty>" {
+
+	switch tblConfig.Suffix {
+	case "<empty>":
 		tblConfig.Suffix = ""
-	} else if tblConfig.Suffix == "" {
+	case "":
 		tblConfig.Suffix = c.config.Suffix
 	}
 
@@ -489,8 +493,8 @@ func (c *constructor) patchFile(existingContent string, newStruct string, tbl *d
 	tblName := GetFieldName(tbl.Name) + tblConfig.Suffix
 	reg := regexp.MustCompile(
 		fmt.Sprintf(
-			`type %s struct {(.|\n)*?\s*%s.*\n}((//.*)|(\s|\n)*)*const \((.|\n)*?\)\n`,
-			tblName, MetadataFieldName,
+			`type %s struct \{[\s\S]*?\n\}(\s*//[^\n]*\n)?\s*const \(\n(\t\s*%s_[^\n]*\n)*\s*\)\n`,
+			tblName, tblName,
 		),
 	)
 

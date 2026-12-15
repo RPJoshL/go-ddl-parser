@@ -163,6 +163,10 @@ func (s *OracleDb) GetTable(schema, name string) (*Table, error) {
 		count += 1
 	}
 
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to iterate over columns: %w", err)
+	}
+
 	// We got no data
 	if count == 0 {
 		return nil, fmt.Errorf("%s.%s was not found", schema, name)
@@ -205,6 +209,10 @@ func (s *OracleDb) GetTablesByType(schema string, typ OracleTableType) ([]*Table
 			return rtc, fmt.Errorf("failed to get data for %s.%s: %s", tableSchema, tableName, err)
 		}
 		rtc = append(rtc, t)
+	}
+
+	if err := rows.Err(); err != nil {
+		return rtc, fmt.Errorf("failed to iterate over all_objects: %w", err)
 	}
 
 	return rtc, nil
